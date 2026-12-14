@@ -1,18 +1,11 @@
-"""Feature engineering: lag features and rolling windows.
 
-Every feature for day t uses only data up to and including day t.
-The target is the log change in TVL over the next `horizon` days:
-    target = log(TVL[t + h]) - log(TVL[t])
-Predicting the change (not the dollar amount) lets one model learn from every chain,
-whether it holds $50M or $50B. The predicted change is converted back to dollars later.
-"""
 import numpy as np
 import pandas as pd
 
 from data import MIN_TVL
 
-LAGS = [1, 3, 7, 14, 30]   # how much TVL changed over the last N days
-WINDOWS = [7, 30]          # rolling windows for averages and volatility
+LAGS = [1, 3, 7, 14, 30]   # It shows how much TVL changed over the last N days
+WINDOWS = [7, 30]          # The rolling windows for averages and volatility
 
 FEATURES = (
     [f"ret_{l}d" for l in LAGS]
@@ -46,22 +39,22 @@ def build_features(wide: pd.DataFrame, horizon: int = 7) -> pd.DataFrame:
         f["date"] = wide.index
         f["tvl"] = s
 
-        # Lag features: past changes over different look-back windows
+        # Lag features are implemented here with the past changes over different look-back windows
         for lag in LAGS:
             f[f"ret_{lag}d"] = l - l.shift(lag)
 
         # Rolling-window features
         for w in WINDOWS:
             ma = s.rolling(w, min_periods=w // 2).mean()
-            f[f"ma{w}_gap"] = np.log(s / ma)                        # above/below its moving average
-            f[f"vol_{w}d"] = r.rolling(w, min_periods=w // 2).std()   # how jumpy it has been
-        f["ma7"] = s.rolling(7, min_periods=4).mean()               # used by the moving-average baseline
+            f[f"ma{w}_gap"] = np.log(s / ma)                        # sets up a above/below with its moving average
+            f[f"vol_{w}d"] = r.rolling(w, min_periods=w // 2).std()   # It shows us how jumpy it has been
+        f["ma7"] = s.rolling(7, min_periods=4).mean()               # This is used by the moving-average baseline
         f["drawdown_30d"] = l - l.rolling(30, min_periods=10).max()
         f["log_tvl"] = l
         f["log_age"] = np.log1p((wide.index - s.first_valid_index()).days.to_numpy().clip(min=0))
         f["market_ret_7d"] = market - market.shift(7)
 
-        # Target: change over the next `horizon` days (NaN for the most recent days)
+        # Target is set here wrt the change over the next `horizon` days (NaN for the most recent days)
         f["target"] = l.shift(-horizon) - l
         f["tvl_future"] = s.shift(-horizon)
         frames.append(f[s.notna().values])
@@ -69,7 +62,7 @@ def build_features(wide: pd.DataFrame, horizon: int = 7) -> pd.DataFrame:
     out = pd.concat(frames, ignore_index=True)
     out = out[out.tvl >= MIN_TVL]
     out = out.dropna(subset=FEATURES)
-    # A brand-new chain can show +1000% "growth" in its first days; cap extreme values
+    # A brand-new chain can show +1000% growth in its first days with a cap extreme values
     change_cols = [f for f in FEATURES if f not in ("log_tvl", "log_age")]
     out[change_cols] = out[change_cols].clip(-5, 5)
     return out.reset_index(drop=True)

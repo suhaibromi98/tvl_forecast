@@ -1,12 +1,4 @@
-"""TVL forecasting with model comparison — runs entirely in the terminal.
 
-Usage:
-    python main.py                          # full run with default settings
-    python main.py --horizon 14             # forecast 14 days ahead instead of 7
-    python main.py --test-start 2024-07-01  # change where the test period begins
-    python main.py --chain Solana           # extra detail for one chain
-    python main.py --top 15 --no-color      # more chains in the tables, plain text
-"""
 import argparse
 import os
 import sys
@@ -56,9 +48,9 @@ def main():
     h = args.horizon
     t0 = time.time()
 
-    T.header(f"TVL FORECASTING — {h}-day-ahead forecasts, 5 models compared")
+    T.header(f"TVL FORECASTING — {h}-day-ahead forecasts and 5 models compared")
 
-    # ------------------------------------------------------------------ 1. data
+    # ------------------------------------------------------------------ 1. data is being loaded here 
     T.section(1, "Loading the dataset")
     wide = load_wide(args.data)
     s = dataset_summary(wide)
@@ -69,7 +61,7 @@ def main():
     T.info("Total TVL on last day", T.money(s["total_tvl_now"]))
     T.info("Largest chain", f"{s['largest_chain']} ({s['largest_share']:.0%} of all TVL)")
 
-    # ------------------------------------------------------------------ 2. features + split
+    # ------------------------------------------------------------------ 2. features + split and implemented in this section
     T.section(2, "Building features and splitting by time")
     df = build_features(wide, horizon=h)
     train, test = time_split(df, args.test_start, horizon=h)
@@ -82,7 +74,7 @@ def main():
     if not HAS_XGB:
         T.info("Note", T.dim("xgboost not installed -> using scikit-learn gradient boosting"))
 
-    # ------------------------------------------------------------------ 3. training
+    # ------------------------------------------------------------------ 3. training on the clean data is implemented in this section
     T.section(3, "Training models")
     models = make_models()
     preds = {}
@@ -93,7 +85,7 @@ def main():
         tag = T.dim("(baseline, no training)") if m.kind == "baseline" else T.dim(f"({time.time() - start:.1f}s)")
         print(f"  {T.green('✓')} {m.name:<22} {tag}")
 
-    # ------------------------------------------------------------------ 4. overall results
+    # ------------------------------------------------------------------ 4. overall results is intiated here 
     T.section(4, f"Results on the test period ({args.test_start} onward, {len(test):,} forecasts)")
     results = pd.DataFrame({name: evaluate(test.tvl_future, p, test.tvl) for name, p in preds.items()}).T
     best = {k: (results[k].max() if k in HIGHER_IS_BETTER else results[k].min()) for k in METRICS}
@@ -119,7 +111,7 @@ def main():
         print(f"  {T.bold('Winner:')} {T.yellow(best_overall)} — the simple baseline was not beaten on average % error.")
         print(f"  Best ML model: {best_ml}.")
 
-    # ------------------------------------------------------------------ 5. per-chain errors
+    # ------------------------------------------------------------------ 5. per-chain errors are present here 
     T.section(5, f"Average % error by chain (top {args.top} chains by current TVL)")
     last_tvl = wide.ffill().iloc[-1].sort_values(ascending=False)
     top_chains = [c for c in last_tvl.index if c in set(test.chain)][: args.top]
@@ -149,7 +141,7 @@ def main():
     for feat, val in imp.head(8).items():
         print(f"  {FEATURE_NAMES[feat]:<28} {T.bar(val, imp.max())} {val:6.1%}")
 
-    # ------------------------------------------------------------------ 7. optional chain detail
+    # ------------------------------------------------------------------ 7. optional chain detail are mentioned in this section
     if args.chain:
         T.section(7, f"Detail: {args.chain} — last 8 test forecasts by {best_ml}")
         g = test[test.chain == args.chain]
@@ -166,7 +158,7 @@ def main():
                              "Error": f"{100 * (p - r.tvl_future) / r.tvl_future:+.1f}%"})
             T.table(rows, list(rows[0].keys()), left=("Forecast made",))
 
-    # ------------------------------------------------------------------ 8. forecast from the latest data
+    # ------------------------------------------------------------------ 8. Here we forecast from the latest data
     step = 8 if args.chain else 7
     T.section(step, "Forecast from the latest data")
     final = next(m for m in make_models() if m.name == best_ml)
@@ -191,7 +183,7 @@ def main():
     typical = results.loc[best_ml, "Median APE (%)"]
     print(T.dim(f"  Typical error of this model on the test period: about ±{typical:.1f}% (median). Not financial advice."))
 
-    # ------------------------------------------------------------------ save
+    # ------------------------------------------------------------------ The result are then saved here in csv format
     results.round(4).to_csv(os.path.join(args.out, "model_results.csv"))
     pd.DataFrame(per_chain).round(4).to_csv(os.path.join(args.out, "per_chain_mape.csv"), index=False)
     imp.rename("importance").round(4).to_csv(os.path.join(args.out, "feature_importance.csv"))

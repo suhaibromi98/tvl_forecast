@@ -1,12 +1,4 @@
-"""Forecasting models and evaluation metrics.
 
-Every model returns a forecast of TVL (in dollars) `horizon` days ahead.
-  1. Naive             : TVL in 7 days = TVL today
-  2. Moving average    : TVL in 7 days = average TVL of the last 7 days
-  3. Linear regression : learns the 7-day change from the lag features (Ridge, scaled inputs)
-  4. Random Forest     : same features, many decision trees averaged
-  5. Gradient boosting : XGBoost if installed, otherwise scikit-learn's HistGradientBoosting
-"""
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
 from sklearn.linear_model import Ridge
@@ -45,7 +37,7 @@ class MovingAverageModel:
 
 
 class MLModel:
-    """Wraps a scikit-learn regressor that predicts the log change, then converts it to dollars."""
+    """It wraps ups a scikit-learn regressor that predicts the log change then it converts it to dollars."""
     kind = "ML"
 
     def __init__(self, name, estimator):
@@ -81,13 +73,13 @@ def make_models(seed: int = 42):
 
 
 def evaluate(actual, predicted, current):
-    """MAE / RMSE in $ millions, MAPE in %, and direction accuracy (up vs down called correctly)."""
+    """Here we set up the evaluations which include MAE / RMSE in $ millions, MAPE in % and direction accuracy (up vs down called correctly)."""
     actual, predicted, current = map(np.asarray, (actual, predicted, current))
     err = predicted - actual
     ape = np.abs(err) / actual
     true_dir = np.sign(actual - current)
     pred_dir = np.sign(predicted - current)
-    moving = pred_dir != 0  # the naive model never predicts a move, so it has no direction score
+    moving = pred_dir != 0  # the naive model never predicts a move so it has no direction score
     return {
         "MAE ($M)": np.mean(np.abs(err)) / 1e6,
         "RMSE ($M)": np.sqrt(np.mean(err ** 2)) / 1e6,

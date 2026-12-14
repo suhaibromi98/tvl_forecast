@@ -47,7 +47,7 @@ def info(label: str, value, label_width: int = 26):
 
 
 def table(rows, columns, left=("Model", "Chain", "Feature")):
-    """Print a list of dicts as an aligned table. Values may already contain colour codes."""
+    """Here it print a list of dicts as an aligned table. Also remember that the values may already contain colour codes."""
     cells = [[str(r.get(col, "")) for col in columns] for r in rows]
     widths = [max(visible_len(col), *(visible_len(row[i]) for row in cells)) for i, col in enumerate(columns)]
 

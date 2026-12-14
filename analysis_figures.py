@@ -1,11 +1,4 @@
-"""Draws Figure 2 and Figure 3 of the progress report.
 
-Figure 2: daily TVL of the six largest blockchains (from the input dataset).
-Figure 3: actual TVL vs. 7-day forecasts for Ethereum and Robinhood Chain
-          (from outputs/test_predictions.csv, which main.py saves).
-
-Run main.py first, then:  python analysis_figures.py
-"""
 import os
 import sys
 
